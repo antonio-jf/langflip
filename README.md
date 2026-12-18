@@ -1,6 +1,6 @@
 # Langflip
 
-Every morning at a time you choose, Langflip switches your Android phone's system
+Every day at a time you choose, Langflip switches your Android phone's system
 language to a random one from the languages you've switched on: Italian, French,
 German, Spanish, English and Mandarin. There's no escape button. You live in that
 language until the next switch.

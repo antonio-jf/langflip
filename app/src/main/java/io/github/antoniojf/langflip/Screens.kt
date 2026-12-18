@@ -392,6 +392,14 @@ fun LanguagesScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
 
 // ---------------------------------------------------------------- Schedule
 
+/** Morning 5:00–11:59, afternoon 12:00–16:59, evening 17:00–18:59, night 19:00–4:59. */
+internal fun partOfDay(hour: Int): String = when (hour) {
+    in 5..11 -> "morning"
+    in 12..16 -> "afternoon"
+    in 17..18 -> "evening"
+    else -> "night"
+}
+
 @Composable
 fun ScheduleScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
     val context = LocalContext.current
@@ -408,7 +416,7 @@ fun ScheduleScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
         Header("Schedule", "When the switch happens, and how it picks.", pal)
 
         Card(pal) {
-            Text("Switch every morning at", color = pal.muted, fontSize = 13.sp)
+            Text("Switch every ${partOfDay(prefs.hour)} at", color = pal.muted, fontSize = 13.sp)
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
