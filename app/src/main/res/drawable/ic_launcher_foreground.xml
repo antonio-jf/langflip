@@ -1,12 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A single split-flap tile: amber card with the split line across the middle. -->
+<!-- Two split-flap tiles: a Latin A, then 文 lit up in amber. Kept inside the 66dp safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!-- Left tile (dark) and right tile (amber) -->
+    <path
+        android:fillColor="#24282D"
+        android:pathData="M31,36 h17 a4,4 0 0 1 4,4 v28 a4,4 0 0 1 -4,4 h-17 a4,4 0 0 1 -4,-4 v-28 a4,4 0 0 1 4,-4z" />
     <path
         android:fillColor="#F2B43A"
-        android:fillType="evenOdd"
-        android:pathData="M39,27 h30 a6,6 0 0 1 6,6 v42 a6,6 0 0 1 -6,6 h-30 a6,6 0 0 1 -6,-6 v-42 a6,6 0 0 1 6,-6z M33,52.5 h42 v3 h-42z" />
+        android:pathData="M60,36 h17 a4,4 0 0 1 4,4 v28 a4,4 0 0 1 -4,4 h-17 a4,4 0 0 1 -4,-4 v-28 a4,4 0 0 1 4,-4z" />
+
+    <!-- A -->
+    <path
+        android:strokeColor="#F2EFE8"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M33.5,64 L39.5,44 L45.5,64 M35,59 H44" />
+
+    <!-- 文 -->
+    <path
+        android:strokeColor="#121416"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M68.5,42.6 L68.5,45.4 M60.5,48 H76.5 M64,49.8 Q66.5,58.5 76.2,64 M73,49.8 Q70.5,58.5 60.8,64" />
+
+    <!-- The split line across both tiles -->
+    <path
+        android:fillColor="#121416"
+        android:pathData="M27,52.9 H81 V55.1 H27z" />
 </vector>
