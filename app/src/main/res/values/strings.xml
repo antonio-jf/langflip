@@ -1,4 +1,69 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Langflip</string>
+    <string name="app_name" translatable="false">Langflip</string>
+    <string name="tab_today">Today</string>
+    <string name="tab_languages">Languages</string>
+    <string name="tab_schedule">Schedule</string>
+    <string name="tab_theme">Theme</string>
+    <string name="today_label">Today\'s language</string>
+    <string name="today_phone_in">Your phone is in %1$s.</string>
+    <string name="today_sink">Sink or swim until the next switch.</string>
+    <string name="today_none">No switch yet. The first one happens at the next scheduled time.</string>
+    <string name="next_switch">Next switch</string>
+    <string name="next_today">Today, %1$s</string>
+    <string name="next_tomorrow">Tomorrow, %1$s</string>
+    <string name="next_date">%1$s, %2$s</string>
+    <string name="next_off">Off</string>
+    <string name="pool_none">No languages are switched on.</string>
+    <string name="pool_sits_out">%1$s sits out, so no repeats.</string>
+    <string name="this_week">This week</string>
+    <string name="langs_title">Languages</string>
+    <string name="langs_subtitle">Tick the ones in the draw.</string>
+    <string name="langs_active">%1$d of %2$d active</string>
+    <string name="langs_min">Keep at least two on, so tomorrow can differ from today.</string>
+    <string name="sched_title">Schedule</string>
+    <string name="sched_subtitle">When the switch happens, and how it picks.</string>
+    <string name="sched_every_morning">Switch every morning at</string>
+    <string name="sched_every_afternoon">Switch every afternoon at</string>
+    <string name="sched_every_evening">Switch every evening at</string>
+    <string name="sched_every_night">Switch every night at</string>
+    <string name="sched_hint">Tap the time to set it exactly. Works with the phone locked.</string>
+    <string name="sched_days">Days</string>
+    <string name="sched_how">How it picks</string>
+    <string name="sched_random">Random</string>
+    <string name="sched_in_order">In order</string>
+    <string name="sched_no_repeat">Never repeat yesterday</string>
+    <string name="sched_no_repeat_detail">Same language two days running is off.</string>
+    <string name="sched_no_way_back">No way back</string>
+    <string name="sched_no_way_back_detail">No escape button. Today\'s language stays until the next switch.</string>
+    <string name="locked">Locked</string>
+    <string name="theme_title">Theme</string>
+    <string name="theme_subtitle">Pick the palette for the whole app.</string>
+    <string name="theme_preview">Preview</string>
+    <string name="theme_next">Next switch %1$s</string>
+    <string name="theme_button">Button</string>
+    <string name="theme_palettes">Palettes</string>
+    <string name="setup_title">One-time setup</string>
+    <string name="setup_body">Android only lets an app change the phone\'s language with a special permission. Grant it once from a computer, and the app runs on its own after that.</string>
+    <string name="setup_step1">Turn on USB debugging</string>
+    <string name="setup_step1_detail">Settings › Developer options</string>
+    <string name="setup_step2">Plug the phone into a computer</string>
+    <string name="setup_step2_detail">Allow the debugging prompt on the phone</string>
+    <string name="setup_step3">Run this on the computer</string>
+    <string name="setup_permission">Permission</string>
+    <string name="setup_granted">Granted</string>
+    <string name="setup_not_granted">Not granted yet</string>
+    <string name="setup_start">Start Langflip</string>
+    <string name="setup_check">Check again</string>
+    <string name="channel_name">Daily switch</string>
+    <string name="failed_title">Language switch failed</string>
+    <string name="failed_body">Open Langflip and check the one-time permission. (%1$s)</string>
+    <plurals name="pool_order">
+        <item quantity="one">Next in order from your %d active language.</item>
+        <item quantity="other">Next in order from your %d active languages.</item>
+    </plurals>
+    <plurals name="pool_random">
+        <item quantity="one">Random pick from your %d active language.</item>
+        <item quantity="other">Random pick from your %d active languages.</item>
+    </plurals>
 </resources>

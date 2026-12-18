@@ -15,7 +15,7 @@ object Notifier {
     fun ensureChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Daily switch", NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(CHANNEL, context.getString(R.string.channel_name), NotificationManager.IMPORTANCE_DEFAULT),
         )
     }
 
@@ -24,8 +24,8 @@ object Notifier {
     fun failed(context: Context, error: Throwable?) = post(
         context,
         2,
-        "Language switch failed",
-        "Open Langflip and check the one-time permission. (${error?.javaClass?.simpleName ?: "unknown"})",
+        context.getString(R.string.failed_title),
+        context.getString(R.string.failed_body, error?.javaClass?.simpleName ?: "unknown"),
     )
 
     private fun post(context: Context, id: Int, title: String, text: String) {
