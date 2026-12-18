@@ -2,7 +2,7 @@ package io.github.antoniojf.langflip
 
 import java.util.Locale
 
-/** One language in the draw, plus the morning notification written in that language. */
+/** One language in the draw, plus the notification written in that language. */
 data class Lang(
     val id: String,
     val code: String,
