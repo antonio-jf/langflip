@@ -68,4 +68,7 @@
         <item quantity="other">Estrazione casuale tra le tue %d lingue attive.</item>
     </plurals>
     <string name="today_last_error">L\'ultimo cambio non è riuscito:</string>
+    <string name="setup_step4">Consenti «Modifica impostazioni di sistema»</string>
+    <string name="setup_step4_detail">Android ne ha bisogno anche per salvare il cambio di lingua. Attivalo per Langflip.</string>
+    <string name="setup_open_settings">Apri impostazioni</string>
 </resources>

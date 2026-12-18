@@ -21,7 +21,9 @@ language until the next switch.
    adb shell pm grant io.github.antoniojf.langflip android.permission.CHANGE_CONFIGURATION
    ```
 
-3. Open the app, tap **Check again**, then **Start Langflip**.
+3. Open the app and tap **Open settings** to turn on **Modify system settings** for Langflip. Newer Android versions need this as well.
+   (From a computer instead: `adb shell appops set io.github.antoniojf.langflip WRITE_SETTINGS allow`)
+4. Tap **Check again**, then **Start Langflip**.
 
 Updates install over the old version and keep the permission and your settings.
 
