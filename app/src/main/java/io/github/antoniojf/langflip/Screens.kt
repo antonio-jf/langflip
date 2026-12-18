@@ -309,6 +309,22 @@ fun TodayScreen(prefs: Prefs, pal: Palette) {
             }
         }
 
+        prefs.lastError?.let { error ->
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .border(1.dp, pal.accent, RoundedCornerShape(16.dp))
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(stringResource(R.string.today_last_error), color = pal.accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                SelectionContainer {
+                    Text(error, color = pal.text, fontFamily = Mono, fontSize = 12.sp, lineHeight = 17.sp)
+                }
+            }
+        }
+
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Label(stringResource(R.string.this_week), pal)
             WeekRow(prefs, pal)

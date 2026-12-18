@@ -35,11 +35,11 @@ object Notifier {
 
     fun announce(context: Context, lang: Lang) = post(context, 1, lang.headline, lang.body)
 
-    fun failed(context: Context, error: Throwable?) = post(
+    fun failed(context: Context, detail: String) = post(
         context,
         2,
         context.getString(R.string.failed_title),
-        context.getString(R.string.failed_body, error?.javaClass?.simpleName ?: "unknown"),
+        context.getString(R.string.failed_body, detail),
     )
 
     private fun post(context: Context, id: Int, title: String, text: String) {

@@ -5,6 +5,8 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
+import android.util.Log
+import java.lang.reflect.InvocationTargetException
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 import java.util.Locale
 
@@ -21,28 +23,64 @@ object LocaleSwitcher {
     fun hasPermission(context: Context): Boolean =
         context.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED
 
-    fun apply(context: Context, locale: Locale): Result<Unit> = runCatching {
+    private const val TAG = "Langflip"
+
+    /** Thrown when every way of switching failed; [message] says how each one failed. */
+    class SwitchFailed(message: String, cause: Throwable?) : Exception(message, cause)
+
+    fun apply(context: Context, locale: Locale): Result<Unit> {
+        val failures = mutableListOf<Pair<String, Throwable>>()
+
+        if (!hasPermission(context)) {
+            return Result.failure(
+                SwitchFailed("CHANGE_CONFIGURATION is not granted. Run the adb grant command again.", null),
+            )
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            HiddenApiBypass.addHiddenApiExemptions("")
+            runCatching { HiddenApiBypass.addHiddenApiExemptions("") }
+                .onFailure { Log.w(TAG, "Hidden API exemption failed", it) }
         }
         val locales = LocaleList(locale)
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && viaLocaleManager(context, locales)) {
-            return@runCatching
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            attempt("LocaleManager") { viaLocaleManager(context, locales) }
+                ?.let { failures += it } ?: return Result.success(Unit)
         }
-        viaActivityManager(locales)
+        attempt("ActivityManager") { viaActivityManager(locales) }
+            ?.let { failures += it } ?: return Result.success(Unit)
+
+        val summary = failures.joinToString("; ") { (path, e) -> "$path: ${describe(e)}" }
+        return Result.failure(SwitchFailed(summary, failures.lastOrNull()?.second))
     }
 
+    /** Runs one way of switching; returns null on success, or what went wrong. */
+    private inline fun attempt(path: String, block: () -> Unit): Pair<String, Throwable>? = try {
+        block()
+        Log.i(TAG, "Switched via $path")
+        null
+    } catch (e: Throwable) {
+        val real = unwrap(e)
+        Log.e(TAG, "Switch via $path failed", real)
+        path to real
+    }
+
+    /** Reflection wraps the real error in InvocationTargetException; dig it out. */
+    private fun unwrap(e: Throwable): Throwable {
+        var t = e
+        while (t is InvocationTargetException && t.targetException != null) t = t.targetException
+        return t
+    }
+
+    fun describe(e: Throwable): String =
+        "${e.javaClass.simpleName}${e.message?.let { ": $it" } ?: ""}".take(300)
+
     /** Android 13+: LocaleManager.setSystemLocales (a system API). */
-    private fun viaLocaleManager(context: Context, locales: LocaleList): Boolean = try {
+    private fun viaLocaleManager(context: Context, locales: LocaleList) {
         val manager = context.getSystemService(Context.LOCALE_SERVICE)
             ?: throw IllegalStateException("No LocaleManager")
         manager.javaClass
             .getMethod("setSystemLocales", LocaleList::class.java)
             .invoke(manager, locales)
-        true
-    } catch (e: Throwable) {
-        false
     }
 
     /** The classic path used by locale-switcher apps since Android 7. */

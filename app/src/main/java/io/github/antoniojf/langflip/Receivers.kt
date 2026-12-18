@@ -13,10 +13,14 @@ object Switcher {
         val result = LocaleSwitcher.apply(context, lang.locale)
         if (result.isSuccess) {
             prefs.current = lang.id
+            prefs.lastError = null
             prefs.addHistory(LocalDate.now(), lang.id)
             Notifier.announce(context, lang)
         } else {
-            Notifier.failed(context, result.exceptionOrNull())
+            val detail = result.exceptionOrNull()?.let { (it as? LocaleSwitcher.SwitchFailed)?.message ?: LocaleSwitcher.describe(it) }
+                ?: "unknown"
+            prefs.lastError = "${java.time.LocalDateTime.now().withNano(0)} → ${lang.tag}: $detail"
+            Notifier.failed(context, detail)
         }
         return lang
     }

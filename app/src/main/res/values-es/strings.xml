@@ -67,4 +67,5 @@
         <item quantity="one">Sorteo entre tu %d idioma activo.</item>
         <item quantity="other">Sorteo entre tus %d idiomas activos.</item>
     </plurals>
+    <string name="today_last_error">El último cambio falló:</string>
 </resources>
