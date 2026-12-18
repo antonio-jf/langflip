@@ -4,6 +4,7 @@ import android.app.Activity
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.annotation.StringRes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -46,6 +47,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,13 +65,13 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class Tab(val label: String, val icon: ImageVector)
+private data class Tab(@StringRes val label: Int, val icon: ImageVector)
 
 private val tabs = listOf(
-    Tab("Today", Icons.Filled.DateRange),
-    Tab("Languages", Icons.AutoMirrored.Filled.List),
-    Tab("Schedule", Icons.Filled.Notifications),
-    Tab("Theme", Icons.Filled.Star),
+    Tab(R.string.tab_today, Icons.Filled.DateRange),
+    Tab(R.string.tab_languages, Icons.AutoMirrored.Filled.List),
+    Tab(R.string.tab_schedule, Icons.Filled.Notifications),
+    Tab(R.string.tab_theme, Icons.Filled.Star),
 )
 
 @Composable
@@ -183,7 +185,7 @@ private fun BottomBar(pal: Palette, selected: Int, onSelect: (Int) -> Unit) {
                 ) {
                     Icon(item.icon, contentDescription = null, tint = color)
                     Text(
-                        item.label,
+                        stringResource(item.label),
                         color = color,
                         fontSize = 12.sp,
                         fontWeight = if (index == selected) FontWeight.SemiBold else FontWeight.Medium,

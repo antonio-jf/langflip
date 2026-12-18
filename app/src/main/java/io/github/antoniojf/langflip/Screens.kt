@@ -35,6 +35,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
+import android.text.format.DateFormat
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -46,6 +49,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
@@ -178,15 +182,23 @@ private fun FlapBoard(word: String, pal: Palette) {
 
 private val hhmm: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
+/** A short weekday + date in the phone's language, e.g. "Thu, Dec 18", "gio 18 dic", "12月18日周四". */
+private fun shortDate(date: java.time.temporal.TemporalAccessor): String {
+    val locale = Locale.getDefault()
+    return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEdMMM"), locale).format(date)
+}
+
+private fun dayLetter(day: DayOfWeek): String = day.getDisplayName(TextStyle.NARROW, Locale.getDefault())
+
+@Composable
 private fun formatNext(next: ZonedDateTime): String {
     val today = LocalDate.now()
-    val date = next.toLocalDate()
-    val day = when (date) {
-        today -> "Today"
-        today.plusDays(1) -> "Tomorrow"
-        else -> next.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH))
+    val time = next.format(hhmm)
+    return when (next.toLocalDate()) {
+        today -> stringResource(R.string.next_today, time)
+        today.plusDays(1) -> stringResource(R.string.next_tomorrow, time)
+        else -> stringResource(R.string.next_date, shortDate(next), time)
     }
-    return "$day, ${next.format(hhmm)}"
 }
 
 // ---------------------------------------------------------------- Today
@@ -197,6 +209,7 @@ fun TodayScreen(prefs: Prefs, pal: Palette) {
     val next = Scheduler.nextTrigger(prefs)
     val active = Langs.all.filter { it.id in prefs.active }
     val excluded = Picker.excluded(prefs)
+    val res = LocalContext.current.resources
 
     ScreenColumn {
         Row(
@@ -213,29 +226,29 @@ fun TodayScreen(prefs: Prefs, pal: Palette) {
                 letterSpacing = 2.5.sp,
             )
             Text(
-                LocalDate.now().format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)),
+                shortDate(LocalDate.now()),
                 color = pal.muted,
                 fontSize = 13.sp,
             )
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Label("Today's language", pal)
+            Label(stringResource(R.string.today_label), pal)
             if (current != null) {
                 FlapBoard(current.native.uppercase(current.locale), pal)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        "Your phone is in ${current.english}.",
+                        stringResource(R.string.today_phone_in, current.displayName()),
                         color = pal.text,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    Text("Sink or swim until the next switch.", color = pal.muted, fontSize = 15.sp)
+                    Text(stringResource(R.string.today_sink), color = pal.muted, fontSize = 15.sp)
                 }
             } else {
                 FlapBoard("??????", pal)
                 Text(
-                    "No switch yet. The first one happens at the next scheduled time.",
+                    stringResource(R.string.today_none),
                     color = pal.muted,
                     fontSize = 15.sp,
                 )
@@ -248,20 +261,20 @@ fun TodayScreen(prefs: Prefs, pal: Palette) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Next switch", color = pal.muted, fontSize = 13.sp)
+                Text(stringResource(R.string.next_switch), color = pal.muted, fontSize = 13.sp)
                 Text(
-                    next?.let(::formatNext) ?: "Off",
+                    next?.let { formatNext(it) } ?: stringResource(R.string.next_off),
                     color = pal.text,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
             val pool = when {
-                active.isEmpty() -> "No languages are switched on."
-                !prefs.randomMode -> "Next in order from your ${active.size} active languages."
-                excluded != null -> "Random pick from your ${active.size} active languages. " +
-                    "${Langs.byId(excluded)?.english} sits out, so no repeats."
-                else -> "Random pick from your ${active.size} active languages."
+                active.isEmpty() -> stringResource(R.string.pool_none)
+                !prefs.randomMode -> res.getQuantityString(R.plurals.pool_order, active.size, active.size)
+                excluded != null -> res.getQuantityString(R.plurals.pool_random, active.size, active.size) + " " +
+                    stringResource(R.string.pool_sits_out, Langs.byId(excluded)?.displayLabel() ?: excluded)
+                else -> res.getQuantityString(R.plurals.pool_random, active.size, active.size)
             }
             Text(pool, color = pal.muted, fontSize = 14.sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -281,7 +294,7 @@ fun TodayScreen(prefs: Prefs, pal: Palette) {
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Label("This week", pal)
+            Label(stringResource(R.string.this_week), pal)
             WeekRow(prefs, pal)
         }
     }
@@ -303,7 +316,7 @@ private fun WeekRow(prefs: Prefs, pal: Palette) {
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
-                    date.dayOfWeek.name.take(1),
+                    dayLetter(date.dayOfWeek),
                     color = pal.muted,
                     fontSize = 12.sp,
                 )
@@ -334,11 +347,11 @@ fun LanguagesScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
     val active = prefs.active
     ScreenColumn {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Languages", color = pal.text, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.langs_title), color = pal.text, fontSize = 28.sp, fontWeight = FontWeight.Bold)
             Row {
-                Text("Tick the ones in the draw. ", color = pal.muted, fontSize = 15.sp)
+                Text(stringResource(R.string.langs_subtitle) + " ", color = pal.muted, fontSize = 15.sp)
                 Text(
-                    "${active.size} of ${Langs.all.size} active",
+                    stringResource(R.string.langs_active, active.size, Langs.all.size),
                     color = pal.accent,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -364,7 +377,7 @@ fun LanguagesScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
                     )
                     Column(Modifier.weight(1f)) {
                         Text(lang.native, color = pal.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                        Text(lang.english, color = pal.muted, fontSize = 13.sp)
+                        Text(lang.displayLabel(), color = pal.muted, fontSize = 13.sp)
                     }
                     Toggle(on, pal) { checked ->
                         prefs.active = if (checked) active + lang.id else active - lang.id
@@ -382,7 +395,7 @@ fun LanguagesScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
 
         if (active.size < 2) {
             Text(
-                "Keep at least two on, so tomorrow can differ from today.",
+                stringResource(R.string.langs_min),
                 color = pal.accent,
                 fontSize = 14.sp,
             )
@@ -393,11 +406,12 @@ fun LanguagesScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
 // ---------------------------------------------------------------- Schedule
 
 /** Morning 5:00–11:59, afternoon 12:00–16:59, evening 17:00–18:59, night 19:00–4:59. */
-internal fun partOfDay(hour: Int): String = when (hour) {
-    in 5..11 -> "morning"
-    in 12..16 -> "afternoon"
-    in 17..18 -> "evening"
-    else -> "night"
+@StringRes
+internal fun switchEveryLabel(hour: Int): Int = when (hour) {
+    in 5..11 -> R.string.sched_every_morning
+    in 12..16 -> R.string.sched_every_afternoon
+    in 17..18 -> R.string.sched_every_evening
+    else -> R.string.sched_every_night
 }
 
 @Composable
@@ -413,10 +427,10 @@ fun ScheduleScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
     }
 
     ScreenColumn {
-        Header("Schedule", "When the switch happens, and how it picks.", pal)
+        Header(stringResource(R.string.sched_title), stringResource(R.string.sched_subtitle), pal)
 
         Card(pal) {
-            Text("Switch every ${partOfDay(prefs.hour)} at", color = pal.muted, fontSize = 13.sp)
+            Text(stringResource(switchEveryLabel(prefs.hour)), color = pal.muted, fontSize = 13.sp)
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -442,7 +456,7 @@ fun ScheduleScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
                 RoundButton("+", pal) { setMinutes(minutes + 15) }
             }
             Text(
-                "Tap the time to set it exactly. Works with the phone locked.",
+                stringResource(R.string.sched_hint),
                 color = pal.muted,
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center,
@@ -451,7 +465,7 @@ fun ScheduleScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Label("Days", pal)
+            Label(stringResource(R.string.sched_days), pal)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 DayOfWeek.values().forEach { day ->
                     val bit = 1 shl (day.value - 1)
@@ -470,7 +484,7 @@ fun ScheduleScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            day.name.take(1),
+                            dayLetter(day),
                             color = if (on) pal.accent else pal.muted,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp,
@@ -481,7 +495,7 @@ fun ScheduleScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Label("How it picks", pal)
+            Label(stringResource(R.string.sched_how), pal)
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -490,11 +504,11 @@ fun ScheduleScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Segment("Random", prefs.randomMode, pal, Modifier.weight(1f)) {
+                Segment(stringResource(R.string.sched_random), prefs.randomMode, pal, Modifier.weight(1f)) {
                     prefs.randomMode = true
                     changed()
                 }
-                Segment("In order", !prefs.randomMode, pal, Modifier.weight(1f)) {
+                Segment(stringResource(R.string.sched_in_order), !prefs.randomMode, pal, Modifier.weight(1f)) {
                     prefs.randomMode = false
                     changed()
                 }
@@ -504,8 +518,8 @@ fun ScheduleScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
         Card(pal) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Never repeat yesterday", color = pal.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Same language two days running is off.", color = pal.muted, fontSize = 13.sp)
+                    Text(stringResource(R.string.sched_no_repeat), color = pal.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.sched_no_repeat_detail), color = pal.muted, fontSize = 13.sp)
                 }
                 Toggle(prefs.noRepeat, pal) {
                     prefs.noRepeat = it
@@ -520,15 +534,15 @@ fun ScheduleScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("No way back", color = pal.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.sched_no_way_back), color = pal.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "No escape button. Today's language stays until the next switch.",
+                        stringResource(R.string.sched_no_way_back_detail),
                         color = pal.muted,
                         fontSize = 13.sp,
                     )
                 }
                 Spacer(Modifier.width(12.dp))
-                Icon(Icons.Filled.Lock, contentDescription = "Locked", tint = pal.accent)
+                Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.locked), tint = pal.accent)
             }
         }
     }
@@ -572,30 +586,30 @@ private fun Segment(label: String, selected: Boolean, pal: Palette, modifier: Mo
 @Composable
 fun ThemeScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
     ScreenColumn {
-        Header("Theme", "Pick the palette for the whole app.", pal)
+        Header(stringResource(R.string.theme_title), stringResource(R.string.theme_subtitle), pal)
 
         Card(pal) {
-            Label("Preview", pal)
+            Label(stringResource(R.string.theme_preview), pal)
             FlapBoard("FRANÇAIS", pal)
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Next switch 06:00", color = pal.muted, fontSize = 14.sp)
+                Text(stringResource(R.string.theme_next, "06:00"), color = pal.muted, fontSize = 14.sp)
                 Box(
                     Modifier
                         .clip(RoundedCornerShape(10.dp))
                         .background(pal.accent)
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                 ) {
-                    Text("Button", color = pal.onAccent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.theme_button), color = pal.onAccent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Label("Palettes", pal)
+            Label(stringResource(R.string.theme_palettes), pal)
             Palettes.all.chunked(2).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { option ->
@@ -658,14 +672,13 @@ fun SetupScreen(pal: Palette, granted: Boolean, onCheck: () -> Unit, onStart: ()
             letterSpacing = 2.5.sp,
         )
         Header(
-            "One-time setup",
-            "Android only lets an app change the phone's language with a special permission. " +
-                "Grant it once from a computer, and the app runs on its own after that.",
+            stringResource(R.string.setup_title),
+            stringResource(R.string.setup_body),
             pal,
         )
 
-        Step(1, "Turn on USB debugging", "Settings › Developer options", pal)
-        Step(2, "Plug the phone into a computer", "Allow the debugging prompt on the phone", pal)
+        Step(1, stringResource(R.string.setup_step1), stringResource(R.string.setup_step1_detail), pal)
+        Step(2, stringResource(R.string.setup_step2), stringResource(R.string.setup_step2_detail), pal)
         Column(
             Modifier
                 .fillMaxWidth()
@@ -676,7 +689,7 @@ fun SetupScreen(pal: Palette, granted: Boolean, onCheck: () -> Unit, onStart: ()
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 StepNumber(3, pal)
-                Text("Run this on the computer", color = pal.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.setup_step3), color = pal.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
             SelectionContainer {
                 Text(
@@ -699,7 +712,7 @@ fun SetupScreen(pal: Palette, granted: Boolean, onCheck: () -> Unit, onStart: ()
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Permission", color = pal.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(R.string.setup_permission), color = pal.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
             Box(
                 Modifier
                     .clip(RoundedCornerShape(15.dp))
@@ -707,7 +720,7 @@ fun SetupScreen(pal: Palette, granted: Boolean, onCheck: () -> Unit, onStart: ()
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             ) {
                 Text(
-                    if (granted) "Granted" else "Not granted yet",
+                    stringResource(if (granted) R.string.setup_granted else R.string.setup_not_granted),
                     color = if (granted) Color(0xFF3FB87F) else pal.accent,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -725,7 +738,7 @@ fun SetupScreen(pal: Palette, granted: Boolean, onCheck: () -> Unit, onStart: ()
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                if (granted) "Start Langflip" else "Check again",
+                stringResource(if (granted) R.string.setup_start else R.string.setup_check),
                 color = pal.onAccent,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,

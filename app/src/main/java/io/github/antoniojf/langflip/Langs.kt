@@ -13,6 +13,13 @@ data class Lang(
     val body: String,
 ) {
     val locale: Locale get() = Locale.forLanguageTag(tag)
+
+    /** This language's name in the phone's current language, e.g. "italiano", "Italienisch", "意大利文". */
+    fun displayName(inLocale: Locale = Locale.getDefault()): String = locale.getDisplayLanguage(inLocale)
+
+    /** Same, capitalised for use as a label. */
+    fun displayLabel(inLocale: Locale = Locale.getDefault()): String =
+        displayName(inLocale).replaceFirstChar { it.titlecase(inLocale) }
 }
 
 object Langs {

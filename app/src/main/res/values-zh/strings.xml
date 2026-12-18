@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_today">今天</string>
+    <string name="tab_languages">语言</string>
+    <string name="tab_schedule">时间</string>
+    <string name="tab_theme">主题</string>
+    <string name="today_label">今天的语言</string>
+    <string name="today_phone_in">你的手机现在是%1$s。</string>
+    <string name="today_sink">是沉是浮，撑到下次切换。</string>
+    <string name="today_none">还没有切换。第一次会在设定的时间进行。</string>
+    <string name="next_switch">下次切换</string>
+    <string name="next_today">今天 %1$s</string>
+    <string name="next_tomorrow">明天 %1$s</string>
+    <string name="next_date">%1$s %2$s</string>
+    <string name="next_off">已关闭</string>
+    <string name="pool_none">没有开启任何语言。</string>
+    <string name="pool_sits_out">%1$s明天轮空，避免重复。</string>
+    <string name="this_week">本周</string>
+    <string name="langs_title">语言</string>
+    <string name="langs_subtitle">勾选参与抽取的语言。</string>
+    <string name="langs_active">已开启 %1$d / %2$d</string>
+    <string name="langs_min">至少保留两种，明天才能换。</string>
+    <string name="sched_title">时间</string>
+    <string name="sched_subtitle">什么时候切换，以及怎么选。</string>
+    <string name="sched_every_morning">每天早上的切换时间</string>
+    <string name="sched_every_afternoon">每天下午的切换时间</string>
+    <string name="sched_every_evening">每天傍晚的切换时间</string>
+    <string name="sched_every_night">每天晚上的切换时间</string>
+    <string name="sched_hint">点时间可以精确设置。锁屏时也会切换。</string>
+    <string name="sched_days">日期</string>
+    <string name="sched_how">选择方式</string>
+    <string name="sched_random">随机</string>
+    <string name="sched_in_order">按顺序</string>
+    <string name="sched_no_repeat">不重复昨天的语言</string>
+    <string name="sched_no_repeat_detail">不会连续两天用同一种语言。</string>
+    <string name="sched_no_way_back">没有退路</string>
+    <string name="sched_no_way_back_detail">没有逃生按钮。今天的语言会一直保持到下次切换。</string>
+    <string name="locked">已锁定</string>
+    <string name="theme_title">主题</string>
+    <string name="theme_subtitle">选择整个应用的配色。</string>
+    <string name="theme_preview">预览</string>
+    <string name="theme_next">下次切换 %1$s</string>
+    <string name="theme_button">按钮</string>
+    <string name="theme_palettes">配色</string>
+    <string name="setup_title">一次性设置</string>
+    <string name="setup_body">Android 只允许拥有特殊权限的应用更改手机语言。用电脑授予一次，之后应用会自动运行。</string>
+    <string name="setup_step1">打开 USB 调试</string>
+    <string name="setup_step1_detail">设置 › 开发者选项</string>
+    <string name="setup_step2">把手机连接到电脑</string>
+    <string name="setup_step2_detail">在手机上允许调试请求</string>
+    <string name="setup_step3">在电脑上运行这条命令</string>
+    <string name="setup_permission">权限</string>
+    <string name="setup_granted">已授予</string>
+    <string name="setup_not_granted">尚未授予</string>
+    <string name="setup_start">开始使用 Langflip</string>
+    <string name="setup_check">再检查一次</string>
+    <string name="channel_name">每日切换</string>
+    <string name="failed_title">语言切换失败</string>
+    <string name="failed_body">打开 Langflip，检查一次性权限。（%1$s）</string>
+    <plurals name="pool_order">
+        <item quantity="other">按顺序从你开启的 %d 种语言中选下一种。</item>
+    </plurals>
+    <plurals name="pool_random">
+        <item quantity="other">从你开启的 %d 种语言中随机抽取。</item>
+    </plurals>
+</resources>
