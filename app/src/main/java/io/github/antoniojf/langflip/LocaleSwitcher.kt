@@ -1,6 +1,9 @@
 package io.github.antoniojf.langflip
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
@@ -20,8 +23,25 @@ object LocaleSwitcher {
     const val GRANT_COMMAND =
         "adb shell pm grant io.github.antoniojf.langflip android.permission.CHANGE_CONFIGURATION"
 
-    fun hasPermission(context: Context): Boolean =
+    /** The adb-granted CHANGE_CONFIGURATION permission. */
+    fun hasConfigPermission(context: Context): Boolean =
         context.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED
+
+    /**
+     * "Modify system settings" (WRITE_SETTINGS). Newer Android checks it in
+     * updatePersistentConfiguration as well, so the switch needs both.
+     */
+    fun canWriteSettings(context: Context): Boolean = Settings.System.canWrite(context)
+
+    fun hasPermission(context: Context): Boolean = hasConfigPermission(context) && canWriteSettings(context)
+
+    /** Opens the "Modify system settings" toggle for this app. */
+    fun openWriteSettings(context: Context) {
+        val intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + context.packageName))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(intent) }
+            .onFailure { context.startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
 
     private const val TAG = "Langflip"
 
@@ -31,9 +51,14 @@ object LocaleSwitcher {
     fun apply(context: Context, locale: Locale): Result<Unit> {
         val failures = mutableListOf<Pair<String, Throwable>>()
 
-        if (!hasPermission(context)) {
+        if (!hasConfigPermission(context)) {
             return Result.failure(
                 SwitchFailed("CHANGE_CONFIGURATION is not granted. Run the adb grant command again.", null),
+            )
+        }
+        if (!canWriteSettings(context)) {
+            return Result.failure(
+                SwitchFailed("\"Modify system settings\" is off for Langflip. Open Langflip to turn it on.", null),
             )
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

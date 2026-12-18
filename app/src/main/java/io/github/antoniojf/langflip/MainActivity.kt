@@ -81,14 +81,20 @@ fun LangflipApp() {
 
     // Bumped after every settings change so screens re-read Prefs.
     var version by remember { mutableIntStateOf(0) }
-    var granted by remember { mutableStateOf(LocaleSwitcher.hasPermission(context)) }
+    var configGranted by remember { mutableStateOf(LocaleSwitcher.hasConfigPermission(context)) }
+    var canWrite by remember { mutableStateOf(LocaleSwitcher.canWriteSettings(context)) }
+    val granted = configGranted && canWrite
+    val recheck = {
+        configGranted = LocaleSwitcher.hasConfigPermission(context)
+        canWrite = LocaleSwitcher.canWriteSettings(context)
+    }
     var tab by rememberSaveable { mutableIntStateOf(0) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                granted = LocaleSwitcher.hasPermission(context)
+                recheck()
                 version++
             }
         }
@@ -131,7 +137,10 @@ fun LangflipApp() {
                 SetupScreen(
                     pal = pal,
                     granted = granted,
-                    onCheck = { granted = LocaleSwitcher.hasPermission(context) },
+                    configGranted = configGranted,
+                    canWrite = canWrite,
+                    onOpenWriteSettings = { LocaleSwitcher.openWriteSettings(context) },
+                    onCheck = recheck,
                     onStart = {
                         prefs.onboarded = true
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

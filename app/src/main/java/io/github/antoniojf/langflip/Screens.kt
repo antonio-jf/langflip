@@ -737,7 +737,15 @@ fun ThemeScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
 // ---------------------------------------------------------------- Setup
 
 @Composable
-fun SetupScreen(pal: Palette, granted: Boolean, onCheck: () -> Unit, onStart: () -> Unit) {
+fun SetupScreen(
+    pal: Palette,
+    granted: Boolean,
+    configGranted: Boolean,
+    canWrite: Boolean,
+    onOpenWriteSettings: () -> Unit,
+    onCheck: () -> Unit,
+    onStart: () -> Unit,
+) {
     Column(
         Modifier
             .fillMaxSize()
@@ -787,6 +795,39 @@ fun SetupScreen(pal: Palette, granted: Boolean, onCheck: () -> Unit, onStart: ()
                         .padding(12.dp),
                 )
             }
+            if (configGranted) DoneMark(pal)
+        }
+
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(pal.surface)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                StepNumber(4, pal)
+                Column {
+                    Text(stringResource(R.string.setup_step4), color = pal.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.setup_step4_detail), color = pal.muted, fontSize = 13.sp)
+                }
+            }
+            if (canWrite) {
+                DoneMark(pal)
+            } else {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .border(1.dp, pal.accent, RoundedCornerShape(10.dp))
+                        .clickable(onClick = onOpenWriteSettings),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(stringResource(R.string.setup_open_settings), color = pal.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
         }
 
         Row(
@@ -827,6 +868,16 @@ fun SetupScreen(pal: Palette, granted: Boolean, onCheck: () -> Unit, onStart: ()
             )
         }
     }
+}
+
+@Composable
+private fun DoneMark(pal: Palette) {
+    Text(
+        "✓ " + stringResource(R.string.setup_granted),
+        color = Color(0xFF3FB87F),
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
+    )
 }
 
 @Composable

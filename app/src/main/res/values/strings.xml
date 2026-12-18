@@ -69,4 +69,7 @@
         <item quantity="other">Random pick from your %d active languages.</item>
     </plurals>
     <string name="today_last_error">The last switch failed:</string>
+    <string name="setup_step4">Allow “Modify system settings”</string>
+    <string name="setup_step4_detail">Android also needs this to save the language change. Turn it on for Langflip.</string>
+    <string name="setup_open_settings">Open settings</string>
 </resources>
