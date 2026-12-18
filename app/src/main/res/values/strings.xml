@@ -68,4 +68,5 @@
         <item quantity="one">Random pick from your %d active language.</item>
         <item quantity="other">Random pick from your %d active languages.</item>
     </plurals>
+    <string name="today_last_error">The last switch failed:</string>
 </resources>

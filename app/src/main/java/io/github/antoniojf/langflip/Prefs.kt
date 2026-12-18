@@ -41,6 +41,11 @@ class Prefs(context: Context) {
         get() = p.getString("current", null)
         set(value) = p.edit().putString("current", value).apply()
 
+    /** What went wrong on the last failed switch, shown on the Today screen; null after a success. */
+    var lastError: String?
+        get() = p.getString("lastError", null)
+        set(value) = p.edit().putString("lastError", value).apply()
+
     var onboarded: Boolean
         get() = p.getBoolean("onboarded", false)
         set(value) = p.edit().putBoolean("onboarded", value).apply()

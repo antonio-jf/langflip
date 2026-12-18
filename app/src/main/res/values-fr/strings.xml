@@ -67,4 +67,5 @@
         <item quantity="one">Tirage au sort parmi ta %d langue active.</item>
         <item quantity="other">Tirage au sort parmi tes %d langues actives.</item>
     </plurals>
+    <string name="today_last_error">Le dernier changement a échoué :</string>
 </resources>

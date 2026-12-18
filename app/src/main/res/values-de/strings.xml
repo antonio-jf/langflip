@@ -67,4 +67,5 @@
         <item quantity="one">Zufällig aus deiner %d aktiven Sprache.</item>
         <item quantity="other">Zufällig aus deinen %d aktiven Sprachen.</item>
     </plurals>
+    <string name="today_last_error">Der letzte Wechsel ist fehlgeschlagen:</string>
 </resources>

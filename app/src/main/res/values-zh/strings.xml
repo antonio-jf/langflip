@@ -65,4 +65,5 @@
     <plurals name="pool_random">
         <item quantity="other">从你开启的 %d 种语言中随机抽取。</item>
     </plurals>
+    <string name="today_last_error">上次切换失败：</string>
 </resources>

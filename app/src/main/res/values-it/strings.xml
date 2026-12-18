@@ -67,4 +67,5 @@
         <item quantity="one">Estrazione tra %d lingua attiva.</item>
         <item quantity="other">Estrazione casuale tra le tue %d lingue attive.</item>
     </plurals>
+    <string name="today_last_error">L\'ultimo cambio non è riuscito:</string>
 </resources>
