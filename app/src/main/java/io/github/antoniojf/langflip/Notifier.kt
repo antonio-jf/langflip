@@ -10,13 +10,27 @@ import android.content.pm.PackageManager
 import android.os.Build
 
 object Notifier {
-    private const val CHANNEL = "switch"
+    /*
+     * Android fixes a channel's importance when the channel is first created; the app
+     * can't raise it later. The first channel ("switch") was DEFAULT importance, which
+     * never pops up. So that one is deleted and replaced by a HIGH-importance channel
+     * under a new id, which pops up and shows its full text on the lock screen.
+     */
+    private const val CHANNEL = "switch_alert"
+    private const val OLD_CHANNEL = "switch"
 
     fun ensureChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, context.getString(R.string.channel_name), NotificationManager.IMPORTANCE_DEFAULT),
-        )
+        manager.deleteNotificationChannel(OLD_CHANNEL)
+        val channel = NotificationChannel(
+            CHANNEL,
+            context.getString(R.string.channel_name),
+            NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            enableVibration(true)
+        }
+        manager.createNotificationChannel(channel)
     }
 
     fun announce(context: Context, lang: Lang) = post(context, 1, lang.headline, lang.body)
@@ -46,6 +60,10 @@ object Notifier {
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setContentIntent(open)
             .setAutoCancel(true)
+            // Nothing private here, so show the full text on the lock screen,
+            // even when "hide sensitive content" is on.
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setCategory(Notification.CATEGORY_REMINDER)
             .build()
         context.getSystemService(NotificationManager::class.java)?.notify(id, notification)
     }
