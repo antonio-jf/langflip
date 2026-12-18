@@ -26,7 +26,9 @@
     <string name="sched_every_afternoon">Cambia ogni pomeriggio alle</string>
     <string name="sched_every_evening">Cambia ogni sera alle</string>
     <string name="sched_every_night">Cambia ogni notte alle</string>
-    <string name="sched_hint">Tocca l\'orario per impostarlo con precisione. Funziona anche a telefono bloccato.</string>
+    <string name="sched_hint">− / + sposta di un minuto; tieni premuto per andare più veloce. Tocca l\'orario per impostarlo con precisione.</string>
+    <string name="sched_minus">Un minuto prima</string>
+    <string name="sched_plus">Un minuto dopo</string>
     <string name="sched_days">Giorni</string>
     <string name="sched_how">Come sceglie</string>
     <string name="sched_random">Casuale</string>

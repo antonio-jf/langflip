@@ -26,7 +26,9 @@
     <string name="sched_every_afternoon">每天下午的切换时间</string>
     <string name="sched_every_evening">每天傍晚的切换时间</string>
     <string name="sched_every_night">每天晚上的切换时间</string>
-    <string name="sched_hint">点时间可以精确设置。锁屏时也会切换。</string>
+    <string name="sched_hint">− / + 每次调一分钟，按住可快速调整。点时间可以精确设置。</string>
+    <string name="sched_minus">提前一分钟</string>
+    <string name="sched_plus">推后一分钟</string>
     <string name="sched_days">日期</string>
     <string name="sched_how">选择方式</string>
     <string name="sched_random">随机</string>

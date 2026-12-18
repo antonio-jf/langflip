@@ -26,7 +26,9 @@
     <string name="sched_every_afternoon">Wechsel jeden Nachmittag um</string>
     <string name="sched_every_evening">Wechsel jeden Abend um</string>
     <string name="sched_every_night">Wechsel jede Nacht um</string>
-    <string name="sched_hint">Tippe auf die Uhrzeit, um sie genau einzustellen. Funktioniert auch bei gesperrtem Handy.</string>
+    <string name="sched_hint">− / + verschiebt um eine Minute; gedrückt halten geht schneller. Tippe auf die Uhrzeit, um sie genau einzustellen.</string>
+    <string name="sched_minus">Eine Minute früher</string>
+    <string name="sched_plus">Eine Minute später</string>
     <string name="sched_days">Tage</string>
     <string name="sched_how">Wie gewählt wird</string>
     <string name="sched_random">Zufällig</string>

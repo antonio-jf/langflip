@@ -27,7 +27,9 @@
     <string name="sched_every_afternoon">Switch every afternoon at</string>
     <string name="sched_every_evening">Switch every evening at</string>
     <string name="sched_every_night">Switch every night at</string>
-    <string name="sched_hint">Tap the time to set it exactly. Works with the phone locked.</string>
+    <string name="sched_hint">− / + moves one minute; hold to go faster. Tap the time to set it exactly.</string>
+    <string name="sched_minus">One minute earlier</string>
+    <string name="sched_plus">One minute later</string>
     <string name="sched_days">Days</string>
     <string name="sched_how">How it picks</string>
     <string name="sched_random">Random</string>
