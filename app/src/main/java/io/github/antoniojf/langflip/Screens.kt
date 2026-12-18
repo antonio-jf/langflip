@@ -29,7 +29,23 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -417,12 +433,19 @@ internal fun switchEveryLabel(hour: Int): Int = when (hour) {
 @Composable
 fun ScheduleScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
     val context = LocalContext.current
-    val minutes = prefs.hour * 60 + prefs.minute
 
-    fun setMinutes(m: Int) {
-        val wrapped = ((m % 1440) + 1440) % 1440
-        prefs.hour = wrapped / 60
-        prefs.minute = wrapped % 60
+    // The time on screen. While − / + is held it changes here only; it's saved
+    // (and the alarm rescheduled) when the button is let go, so the screen
+    // isn't rebuilt mid-press.
+    var minutes by remember { mutableIntStateOf(prefs.hour * 60 + prefs.minute) }
+
+    fun preview(m: Int) {
+        minutes = ((m % 1440) + 1440) % 1440
+    }
+
+    fun commit() {
+        prefs.hour = minutes / 60
+        prefs.minute = minutes % 60
         changed()
     }
 
@@ -430,15 +453,15 @@ fun ScheduleScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
         Header(stringResource(R.string.sched_title), stringResource(R.string.sched_subtitle), pal)
 
         Card(pal) {
-            Text(stringResource(switchEveryLabel(prefs.hour)), color = pal.muted, fontSize = 13.sp)
+            Text(stringResource(switchEveryLabel(minutes / 60)), color = pal.muted, fontSize = 13.sp)
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RoundButton("−", pal) { setMinutes(minutes - 15) }
+                RoundButton("−", stringResource(R.string.sched_minus), pal, onStep = { preview(minutes - 1) }, onRelease = ::commit)
                 Text(
-                    String.format(Locale.ROOT, "%02d:%02d", prefs.hour, prefs.minute),
+                    String.format(Locale.ROOT, "%02d:%02d", minutes / 60, minutes % 60),
                     color = pal.accent,
                     fontFamily = Mono,
                     fontWeight = FontWeight.Bold,
@@ -446,14 +469,17 @@ fun ScheduleScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
                     modifier = Modifier.clickable {
                         TimePickerDialog(
                             context,
-                            { _, h, m -> setMinutes(h * 60 + m) },
-                            prefs.hour,
-                            prefs.minute,
+                            { _, h, m ->
+                                preview(h * 60 + m)
+                                commit()
+                            },
+                            minutes / 60,
+                            minutes % 60,
                             true,
                         ).show()
                     },
                 )
-                RoundButton("+", pal) { setMinutes(minutes + 15) }
+                RoundButton("+", stringResource(R.string.sched_plus), pal, onStep = { preview(minutes + 1) }, onRelease = ::commit)
             }
             Text(
                 stringResource(R.string.sched_hint),
@@ -548,14 +574,54 @@ fun ScheduleScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
     }
 }
 
+/**
+ * A tap steps once. Holding repeats, getting faster the longer it's held
+ * (about 8 steps a second at first, up to about 30). [onRelease] runs when it's let go.
+ */
 @Composable
-private fun RoundButton(label: String, pal: Palette, onClick: () -> Unit) {
+private fun RoundButton(
+    label: String,
+    description: String,
+    pal: Palette,
+    onStep: () -> Unit,
+    onRelease: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val step by rememberUpdatedState(onStep)
+    val release by rememberUpdatedState(onRelease)
     Box(
         Modifier
             .size(48.dp)
             .clip(CircleShape)
             .border(1.dp, pal.line, CircleShape)
-            .clickable(onClick = onClick),
+            .semantics {
+                contentDescription = description
+                role = Role.Button
+                onClick {
+                    step()
+                    release()
+                    true
+                }
+            }
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = {
+                        step()
+                        val repeater = scope.launch {
+                            delay(400)
+                            var interval = 120L
+                            while (isActive) {
+                                step()
+                                delay(interval)
+                                interval = (interval * 0.92).toLong().coerceAtLeast(30L)
+                            }
+                        }
+                        tryAwaitRelease()
+                        repeater.cancel()
+                        release()
+                    },
+                )
+            },
         contentAlignment = Alignment.Center,
     ) {
         Text(label, color = pal.text, fontSize = 22.sp)

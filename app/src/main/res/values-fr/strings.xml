@@ -26,7 +26,9 @@
     <string name="sched_every_afternoon">Changement chaque après-midi à</string>
     <string name="sched_every_evening">Changement chaque soir à</string>
     <string name="sched_every_night">Changement chaque nuit à</string>
-    <string name="sched_hint">Touche l\'heure pour la régler précisément. Fonctionne même téléphone verrouillé.</string>
+    <string name="sched_hint">− / + avance d\'une minute ; maintiens pour aller plus vite. Touche l\'heure pour la régler précisément.</string>
+    <string name="sched_minus">Une minute plus tôt</string>
+    <string name="sched_plus">Une minute plus tard</string>
     <string name="sched_days">Jours</string>
     <string name="sched_how">Comment il choisit</string>
     <string name="sched_random">Aléatoire</string>
