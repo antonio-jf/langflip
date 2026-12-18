@@ -1,0 +1,53 @@
+package io.github.antoniojf.langflip
+
+import java.util.Locale
+
+/** One language in the draw, plus the morning notification written in that language. */
+data class Lang(
+    val id: String,
+    val code: String,
+    val native: String,
+    val english: String,
+    val tag: String,
+    val headline: String,
+    val body: String,
+) {
+    val locale: Locale get() = Locale.forLanguageTag(tag)
+}
+
+object Langs {
+    val all: List<Lang> = listOf(
+        Lang(
+            "IT", "IT", "Italiano", "Italian", "it-IT",
+            "Oggi: italiano",
+            "Il tuo telefono parla italiano fino al prossimo cambio. In bocca al lupo!",
+        ),
+        Lang(
+            "FR", "FR", "Français", "French", "fr-FR",
+            "Aujourd'hui : français",
+            "Ton téléphone parle français jusqu'au prochain changement. Bon courage !",
+        ),
+        Lang(
+            "DE", "DE", "Deutsch", "German", "de-DE",
+            "Heute: Deutsch",
+            "Dein Handy spricht Deutsch bis zum nächsten Wechsel. Viel Erfolg!",
+        ),
+        Lang(
+            "ES", "ES", "Español", "Spanish", "es-MX",
+            "Hoy: español",
+            "Tu teléfono habla español hasta el próximo cambio. ¡Suerte!",
+        ),
+        Lang(
+            "EN", "EN", "English", "English", "en-US",
+            "Today: English",
+            "Your phone speaks English until the next switch. Good luck!",
+        ),
+        Lang(
+            "ZH", "中", "中文", "Mandarin", "zh-CN",
+            "今天：中文",
+            "你的手机现在说中文，到下次切换为止。加油！",
+        ),
+    )
+
+    fun byId(id: String?): Lang? = all.firstOrNull { it.id == id }
+}

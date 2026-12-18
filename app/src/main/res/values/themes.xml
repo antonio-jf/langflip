@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="langflip_bg">#FF121416</color>
+    <color name="langflip_accent">#FFF2B43A</color>
+
+    <style name="Theme.Langflip" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/langflip_bg</item>
+        <item name="android:colorAccent">@color/langflip_accent</item>
+    </style>
+</resources>

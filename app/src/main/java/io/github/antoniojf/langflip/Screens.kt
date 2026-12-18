@@ -1,0 +1,759 @@
+package io.github.antoniojf.langflip
+
+import android.app.TimePickerDialog
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.time.temporal.TemporalAdjusters
+import java.util.Locale
+
+private val Mono = FontFamily.Monospace
+
+// ---------------------------------------------------------------- shared pieces
+
+@Composable
+private fun ScreenColumn(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun Header(title: String, subtitle: String, pal: Palette) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, color = pal.text, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Text(subtitle, color = pal.muted, fontSize = 15.sp)
+    }
+}
+
+@Composable
+private fun Label(text: String, pal: Palette) {
+    Text(
+        text.uppercase(Locale.ROOT),
+        color = pal.muted,
+        fontFamily = Mono,
+        fontSize = 12.sp,
+        letterSpacing = 1.5.sp,
+    )
+}
+
+@Composable
+private fun Card(pal: Palette, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(pal.surface)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun CodeTile(
+    code: String,
+    modifier: Modifier,
+    bg: Color,
+    fg: Color,
+    border: Color = Color.Transparent,
+    strike: Boolean = false,
+) {
+    Box(
+        modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(bg)
+            .border(1.dp, border, RoundedCornerShape(8.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            code,
+            color = fg,
+            fontFamily = Mono,
+            fontWeight = FontWeight.Bold,
+            fontSize = 15.sp,
+            textDecoration = if (strike) TextDecoration.LineThrough else null,
+        )
+    }
+}
+
+@Composable
+private fun Toggle(checked: Boolean, pal: Palette, onChange: (Boolean) -> Unit) {
+    Switch(
+        checked = checked,
+        onCheckedChange = onChange,
+        colors = SwitchDefaults.colors(
+            checkedTrackColor = pal.accent,
+            checkedThumbColor = pal.onAccent,
+            checkedBorderColor = pal.accent,
+            uncheckedTrackColor = pal.line,
+            uncheckedThumbColor = pal.muted,
+            uncheckedBorderColor = pal.line,
+        ),
+    )
+}
+
+/** The split-flap word, sized to fit the screen. */
+@Composable
+private fun FlapBoard(word: String, pal: Palette) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val n = word.length.coerceAtLeast(1)
+        val gap = 3.dp
+        val tileWidth: Dp = ((maxWidth - gap * (n - 1)) / n).coerceAtMost(40.dp)
+        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+            word.forEach { ch ->
+                Box(
+                    Modifier
+                        .width(tileWidth)
+                        .height(tileWidth * 1.45f)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(pal.tile),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        ch.toString(),
+                        color = pal.accent,
+                        fontFamily = Mono,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = (tileWidth.value * 0.78f).sp,
+                    )
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(2.dp)
+                            .background(pal.bg),
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val hhmm: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+private fun formatNext(next: ZonedDateTime): String {
+    val today = LocalDate.now()
+    val date = next.toLocalDate()
+    val day = when (date) {
+        today -> "Today"
+        today.plusDays(1) -> "Tomorrow"
+        else -> next.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH))
+    }
+    return "$day, ${next.format(hhmm)}"
+}
+
+// ---------------------------------------------------------------- Today
+
+@Composable
+fun TodayScreen(prefs: Prefs, pal: Palette) {
+    val current = Langs.byId(prefs.current)
+    val next = Scheduler.nextTrigger(prefs)
+    val active = Langs.all.filter { it.id in prefs.active }
+    val excluded = Picker.excluded(prefs)
+
+    ScreenColumn {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "LANGFLIP",
+                color = pal.accent,
+                fontFamily = Mono,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                letterSpacing = 2.5.sp,
+            )
+            Text(
+                LocalDate.now().format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)),
+                color = pal.muted,
+                fontSize = 13.sp,
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Label("Today's language", pal)
+            if (current != null) {
+                FlapBoard(current.native.uppercase(current.locale), pal)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        "Your phone is in ${current.english}.",
+                        color = pal.text,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text("Sink or swim until the next switch.", color = pal.muted, fontSize = 15.sp)
+                }
+            } else {
+                FlapBoard("??????", pal)
+                Text(
+                    "No switch yet. The first one happens at the next scheduled time.",
+                    color = pal.muted,
+                    fontSize = 15.sp,
+                )
+            }
+        }
+
+        Card(pal) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Next switch", color = pal.muted, fontSize = 13.sp)
+                Text(
+                    next?.let(::formatNext) ?: "Off",
+                    color = pal.text,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            val pool = when {
+                active.isEmpty() -> "No languages are switched on."
+                !prefs.randomMode -> "Next in order from your ${active.size} active languages."
+                excluded != null -> "Random pick from your ${active.size} active languages. " +
+                    "${Langs.byId(excluded)?.english} sits out, so no repeats."
+                else -> "Random pick from your ${active.size} active languages."
+            }
+            Text(pool, color = pal.muted, fontSize = 14.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Langs.all.forEach { lang ->
+                    val on = lang.id in prefs.active && lang.id != excluded
+                    CodeTile(
+                        lang.code,
+                        Modifier
+                            .weight(1f)
+                            .aspectRatio(1f),
+                        bg = if (on) pal.tile else Color.Transparent,
+                        fg = if (on) pal.text else pal.muted,
+                        strike = !on,
+                    )
+                }
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Label("This week", pal)
+            WeekRow(prefs, pal)
+        }
+    }
+}
+
+@Composable
+private fun WeekRow(prefs: Prefs, pal: Palette) {
+    val today = LocalDate.now()
+    val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    val history = prefs.history()
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        (0L until 7L).forEach { offset ->
+            val date = monday.plusDays(offset)
+            val code = history[date]?.let { Langs.byId(it)?.code }
+            val isToday = date == today
+            Column(
+                Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    date.dayOfWeek.name.take(1),
+                    color = pal.muted,
+                    fontSize = 12.sp,
+                )
+                when {
+                    isToday && code != null -> CodeTile(
+                        code, Modifier.fillMaxWidth().height(44.dp),
+                        bg = pal.accent, fg = pal.onAccent,
+                    )
+                    code != null -> CodeTile(
+                        code, Modifier.fillMaxWidth().height(44.dp),
+                        bg = pal.surface, fg = pal.text,
+                    )
+                    else -> CodeTile(
+                        if (date.isBefore(today)) "·" else "?",
+                        Modifier.fillMaxWidth().height(44.dp),
+                        bg = Color.Transparent, fg = pal.muted, border = pal.line,
+                    )
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Languages
+
+@Composable
+fun LanguagesScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
+    val active = prefs.active
+    ScreenColumn {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Languages", color = pal.text, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Row {
+                Text("Tick the ones in the draw. ", color = pal.muted, fontSize = 15.sp)
+                Text(
+                    "${active.size} of ${Langs.all.size} active",
+                    color = pal.accent,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+
+        Column {
+            Langs.all.forEach { lang ->
+                val on = lang.id in active
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    CodeTile(
+                        lang.code,
+                        Modifier.size(44.dp),
+                        bg = if (on) pal.tile else Color.Transparent,
+                        fg = if (on) pal.accent else pal.muted,
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(lang.native, color = pal.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        Text(lang.english, color = pal.muted, fontSize = 13.sp)
+                    }
+                    Toggle(on, pal) { checked ->
+                        prefs.active = if (checked) active + lang.id else active - lang.id
+                        changed()
+                    }
+                }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(pal.line),
+                )
+            }
+        }
+
+        if (active.size < 2) {
+            Text(
+                "Keep at least two on, so tomorrow can differ from today.",
+                color = pal.accent,
+                fontSize = 14.sp,
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Schedule
+
+@Composable
+fun ScheduleScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
+    val context = LocalContext.current
+    val minutes = prefs.hour * 60 + prefs.minute
+
+    fun setMinutes(m: Int) {
+        val wrapped = ((m % 1440) + 1440) % 1440
+        prefs.hour = wrapped / 60
+        prefs.minute = wrapped % 60
+        changed()
+    }
+
+    ScreenColumn {
+        Header("Schedule", "When the switch happens, and how it picks.", pal)
+
+        Card(pal) {
+            Text("Switch every morning at", color = pal.muted, fontSize = 13.sp)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RoundButton("−", pal) { setMinutes(minutes - 15) }
+                Text(
+                    String.format(Locale.ROOT, "%02d:%02d", prefs.hour, prefs.minute),
+                    color = pal.accent,
+                    fontFamily = Mono,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 52.sp,
+                    modifier = Modifier.clickable {
+                        TimePickerDialog(
+                            context,
+                            { _, h, m -> setMinutes(h * 60 + m) },
+                            prefs.hour,
+                            prefs.minute,
+                            true,
+                        ).show()
+                    },
+                )
+                RoundButton("+", pal) { setMinutes(minutes + 15) }
+            }
+            Text(
+                "Tap the time to set it exactly. Works with the phone locked.",
+                color = pal.muted,
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Label("Days", pal)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                DayOfWeek.values().forEach { day ->
+                    val bit = 1 shl (day.value - 1)
+                    val on = prefs.days and bit != 0
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (on) pal.tile else Color.Transparent)
+                            .border(1.dp, if (on) pal.tile else pal.line, RoundedCornerShape(10.dp))
+                            .clickable {
+                                prefs.days = prefs.days xor bit
+                                changed()
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            day.name.take(1),
+                            color = if (on) pal.accent else pal.muted,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                        )
+                    }
+                }
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Label("How it picks", pal)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(pal.surface)
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Segment("Random", prefs.randomMode, pal, Modifier.weight(1f)) {
+                    prefs.randomMode = true
+                    changed()
+                }
+                Segment("In order", !prefs.randomMode, pal, Modifier.weight(1f)) {
+                    prefs.randomMode = false
+                    changed()
+                }
+            }
+        }
+
+        Card(pal) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Never repeat yesterday", color = pal.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Same language two days running is off.", color = pal.muted, fontSize = 13.sp)
+                }
+                Toggle(prefs.noRepeat, pal) {
+                    prefs.noRepeat = it
+                    changed()
+                }
+            }
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(pal.line),
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("No way back", color = pal.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "No escape button. Today's language stays until the next switch.",
+                        color = pal.muted,
+                        fontSize = 13.sp,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Icon(Icons.Filled.Lock, contentDescription = "Locked", tint = pal.accent)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoundButton(label: String, pal: Palette, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .border(1.dp, pal.line, CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, color = pal.text, fontSize = 22.sp)
+    }
+}
+
+@Composable
+private fun Segment(label: String, selected: Boolean, pal: Palette, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier
+            .height(44.dp)
+            .clip(RoundedCornerShape(9.dp))
+            .background(if (selected) pal.accent else Color.Transparent)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            color = if (selected) pal.onAccent else pal.muted,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+// ---------------------------------------------------------------- Theme
+
+@Composable
+fun ThemeScreen(prefs: Prefs, pal: Palette, changed: () -> Unit) {
+    ScreenColumn {
+        Header("Theme", "Pick the palette for the whole app.", pal)
+
+        Card(pal) {
+            Label("Preview", pal)
+            FlapBoard("FRANÇAIS", pal)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Next switch 06:00", color = pal.muted, fontSize = 14.sp)
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(pal.accent)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                ) {
+                    Text("Button", color = pal.onAccent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Label("Palettes", pal)
+            Palettes.all.chunked(2).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { option ->
+                        val selected = option.id == pal.id
+                        Column(
+                            Modifier
+                                .weight(1f)
+                                .height(96.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(option.bg)
+                                .border(
+                                    if (selected) 2.dp else 1.dp,
+                                    if (selected) pal.accent else pal.line,
+                                    RoundedCornerShape(14.dp),
+                                )
+                                .clickable {
+                                    prefs.theme = option.id
+                                    changed()
+                                }
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(option.name, color = option.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf(option.accent, option.tile, option.text).forEach { swatch ->
+                                    Box(
+                                        Modifier
+                                            .size(20.dp)
+                                            .clip(CircleShape)
+                                            .background(swatch)
+                                            .border(1.dp, option.muted, CircleShape),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Setup
+
+@Composable
+fun SetupScreen(pal: Palette, granted: Boolean, onCheck: () -> Unit, onStart: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        Text(
+            "LANGFLIP",
+            color = pal.accent,
+            fontFamily = Mono,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp,
+            letterSpacing = 2.5.sp,
+        )
+        Header(
+            "One-time setup",
+            "Android only lets an app change the phone's language with a special permission. " +
+                "Grant it once from a computer, and the app runs on its own after that.",
+            pal,
+        )
+
+        Step(1, "Turn on USB debugging", "Settings › Developer options", pal)
+        Step(2, "Plug the phone into a computer", "Allow the debugging prompt on the phone", pal)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(pal.surface)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                StepNumber(3, pal)
+                Text("Run this on the computer", color = pal.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
+            SelectionContainer {
+                Text(
+                    LocaleSwitcher.GRANT_COMMAND,
+                    color = pal.text,
+                    fontFamily = Mono,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(pal.bg)
+                        .padding(12.dp),
+                )
+            }
+        }
+
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Permission", color = pal.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(15.dp))
+                    .border(1.dp, if (granted) Color(0xFF3FB87F) else pal.accent, RoundedCornerShape(15.dp))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    if (granted) "Granted" else "Not granted yet",
+                    color = if (granted) Color(0xFF3FB87F) else pal.accent,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(pal.accent)
+                .clickable { if (granted) onStart() else onCheck() },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                if (granted) "Start Langflip" else "Check again",
+                color = pal.onAccent,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StepNumber(n: Int, pal: Palette) {
+    Box(
+        Modifier
+            .size(28.dp)
+            .clip(CircleShape)
+            .background(pal.tile),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("$n", color = pal.accent, fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+    }
+}
+
+@Composable
+private fun Step(n: Int, title: String, detail: String, pal: Palette) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(pal.surface)
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StepNumber(n, pal)
+        Column {
+            Text(title, color = pal.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(detail, color = pal.muted, fontSize = 13.sp)
+        }
+    }
+}
